@@ -157,7 +157,6 @@
     .bank-col-val.ahorrado { color: #6EE7B7; }
     .bank-col-val.ahorrado-neg { color: #FCA5A5; }
     .bank-col-val.masked { letter-spacing: 1px; opacity: 0.9; }
-    .bank-col-sub { font-size: 9px; color: rgba(255,255,255,0.72); margin-top: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .bank-prog-row { display: flex; align-items: center; gap: 6px; margin-top: 9px; }
     .bank-prog-track { flex: 1; height: 5px; border-radius: 999px; background: rgba(255,255,255,0.18); overflow: hidden; }
     .bank-prog-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #F59E0B 0%, #FDE68A 100%); }
@@ -339,7 +338,6 @@
           <div class="bank-col">
             <div class="bank-col-label">Ahorrado</div>
             <div class="bank-col-val ahorrado" id="kpiDisponible">$10.253</div>
-            <div class="bank-col-sub" id="kpiAhorroSub">Base $10.253 + Ahorro</div>
           </div>
         </div>
       </div>
@@ -600,7 +598,6 @@
           var esAhorro = m.tipo === 'Ahorro' || Boolean(mapaLocal[String(m.rowIndex)]);
           return esAhorro ? acc + (Number(m.monto) || 0) : acc;
         }, 0);
-        // Negativo (egreso hacia ahorro) suma; positivo (retorno a cuenta) resta
         return AHORRO_BASE_CLP - saldoNetoAhorro;
       }
       function renderHeroValores(d) {
@@ -947,7 +944,6 @@
       }
 
       function renderCategoriasList(d) {
-        // Excluir categorías de ingresos de "Presupuesto y Gastos"
         var cats = (d.categorias || []).filter(function(c) {
           return !esFilaTotal(c.cat) && !esCategoriaIngreso(c.cat);
         });
@@ -999,7 +995,6 @@
               return esAhorro ? acc + (Number(m.monto) || 0) : acc;
             }, 0);
 
-        // Negativo en movimientos (salió plata a ahorro) => suma al ahorro efectivo del mes
         var ahorradoEfectivoMes = -ahorroMesNeto;
         var ideal20 = Math.round(0.20 * (ingresosBase + ingresosExtra));
 
