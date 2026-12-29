@@ -1,0 +1,16 @@
+{
+  "name": "Finanzas JP",
+  "short_name": "Finanzas JP",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#F4F6FA",
+  "theme_color": "#2563EB",
+  "icons": [
+    {
+      "src": "icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
