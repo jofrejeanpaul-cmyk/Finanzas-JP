@@ -262,6 +262,7 @@
     .mov-amt { font-size: 14px; font-weight: 700; white-space: nowrap; padding-top: 2px; }
     .mov-amt.inc { color: #10B981; }
     .mov-amt.ahorro { color: #34D399; }
+    .mov-amt.ahorro-neg { color: #6EE7B7; }
     .mov-amt.rend { color: var(--orange); }
     .mov-amt.reemb { color: #38BDF8; }
     .mov-amt.transf { color: var(--muted); }
@@ -388,6 +389,32 @@
         </div>
       </div>
 
+      <div class="card" id="cardIngresosAhorro">
+        <div class="card-title">
+          <span>Ingresos y Ahorro</span>
+          <span id="ahorroIdealBadge" style="font-size:12px; color:var(--primary); font-weight:700;">Ideal 20%: $0</span>
+        </div>
+        <div class="rend-grid">
+          <div class="rend-box">
+            <div class="rend-lbl">Ingresos</div>
+            <div class="rend-val" id="iaIngresos" style="color:#10B981;">$0</div>
+          </div>
+          <div class="rend-box">
+            <div class="rend-lbl">Ingresos Extra</div>
+            <div class="rend-val" id="iaIngresosExtra" style="color:#34D399;">$0</div>
+          </div>
+          <div class="rend-box">
+            <div class="rend-lbl">Ahorro (mes)</div>
+            <div class="rend-val" id="iaAhorroMes">$0</div>
+          </div>
+          <div class="rend-box">
+            <div class="rend-lbl">Ahorro ideal (20%)</div>
+            <div class="rend-val" id="iaAhorroIdeal">$0</div>
+          </div>
+        </div>
+        <div class="status-text" id="iaBrechaTexto"></div>
+      </div>
+
       <div class="card">
         <div class="card-title">
           <span>Suscripciones del mes</span>
@@ -455,16 +482,20 @@
       var nuevoCatEmoji = '📦';
       var popoverCatTarget = null;
 
-      function clp(n) { return '$' + Math.round(Number(n) || 0).toLocaleString('es-CL'); }
+      function clp(n) { return '$' + Math.round(Math.abs(Number(n) || 0)).toLocaleString('es-CL'); }
       function clpConSigno(n) {
         var val = Math.round(Number(n) || 0);
         if (val > 0) return '+' + clp(val);
-        if (val < 0) return '-' + clp(Math.abs(val));
+        if (val < 0) return '-' + clp(val);
         return clp(0);
       }
       function esFilaTotal(nombre) {
         var n = String(nombre || '').trim().toLowerCase();
         return !n || n === 'total' || n === 'totales';
+      }
+      function esCategoriaIngreso(nombre) {
+        var n = normalizarKeyCat(nombre);
+        return n === 'ingreso' || n === 'ingresos' || n === 'ingreso extra' || n === 'ingresos extra' || n === 'ingresos extras';
       }
       function normalizarKeyCat(cat) {
         var map = { á:'a',é:'e',í:'i',ó:'o',ú:'u',Á:'a',É:'e',Í:'i',Ó:'o',Ú:'u',ñ:'n',Ñ:'n',ü:'u',Ü:'u' };
@@ -565,11 +596,12 @@
         if (d && typeof d.totalAhorrado === 'number') return d.totalAhorrado;
         var movs = (d && d.movimientos) || [];
         var mapaLocal = cargarMapaAhorroMovs();
-        var suma = movs.reduce(function(acc, m) {
+        var saldoNetoAhorro = movs.reduce(function(acc, m) {
           var esAhorro = m.tipo === 'Ahorro' || Boolean(mapaLocal[String(m.rowIndex)]);
           return esAhorro ? acc + (Number(m.monto) || 0) : acc;
         }, 0);
-        return AHORRO_BASE_CLP + suma;
+        // Negativo (egreso hacia ahorro) suma; positivo (retorno a cuenta) resta
+        return AHORRO_BASE_CLP - saldoNetoAhorro;
       }
       function renderHeroValores(d) {
         var ingEl = document.getElementById('kpiIngresos');
@@ -580,7 +612,7 @@
           dispEl.textContent = '••••••'; dispEl.classList.add('masked');
         } else {
           ingEl.textContent = clp(d.totalIngresos); ingEl.classList.remove('masked');
-          dispEl.textContent = clp(total); dispEl.classList.remove('masked');
+          dispEl.textContent = clpConSigno(total).replace(/^\+/, ''); dispEl.classList.remove('masked');
         }
         dispEl.classList.toggle('ahorrado', total >= 0);
         dispEl.classList.toggle('ahorrado-neg', total < 0);
@@ -676,6 +708,7 @@
           var mov = lastData.movimientos.find(function(x) { return Number(x.rowIndex) === Number(rowIndex); });
           if (mov) { mov.tipo = nuevoTipo; mov.categoria = nuevaCat; }
           renderHeroValores(lastData);
+          renderIngresosAhorro(lastData);
         }
 
         runBackend(
@@ -878,6 +911,7 @@
         renderExcedidos(d.presupuestosExcedidos || []);
         renderPorCobrar(d.porCobrar || [], d.totalPorCobrar || 0);
         renderCategoriasList(d);
+        renderIngresosAhorro(d);
         renderSuscripcionesList(d);
         renderFiltroCategorias(d.movimientos || []);
         renderMovimientosList(d.movimientos || []);
@@ -913,7 +947,10 @@
       }
 
       function renderCategoriasList(d) {
-        var cats = (d.categorias || []).filter(function(c) { return !esFilaTotal(c.cat); });
+        // Excluir categorías de ingresos de "Presupuesto y Gastos"
+        var cats = (d.categorias || []).filter(function(c) {
+          return !esFilaTotal(c.cat) && !esCategoriaIngreso(c.cat);
+        });
         document.getElementById('pptoTotalMeta').textContent = 'Ppto: ' + clp(d.presupuestoTotal || 0);
         var container = document.getElementById('categoriasList');
         container.innerHTML = '';
@@ -941,6 +978,50 @@
           item.querySelector('.ppto-del-btn').addEventListener('click', function() { borrarCategoria(c.cat); });
           container.appendChild(item);
         });
+      }
+
+      function renderIngresosAhorro(d) {
+        var movs = (d && d.movimientos) || [];
+        var ingresosExtra = (d && typeof d.ingresosExtraMes === 'number')
+          ? d.ingresosExtraMes
+          : movs.filter(function(m) { return m.tipo === 'Ingreso' && /extra/i.test(m.categoria || ''); })
+                .reduce(function(s, m) { return s + (Number(m.monto) || 0); }, 0);
+        var ingresosTotal = Number(d && d.totalIngresos) || 0;
+        var ingresosBase = (d && typeof d.ingresosBaseMes === 'number')
+          ? d.ingresosBaseMes
+          : Math.max(0, ingresosTotal - ingresosExtra);
+
+        var mapaLocal = cargarMapaAhorroMovs();
+        var ahorroMesNeto = (d && d.ahorro && typeof d.ahorro.mes === 'number')
+          ? d.ahorro.mes
+          : movs.reduce(function(acc, m) {
+              var esAhorro = m.tipo === 'Ahorro' || Boolean(mapaLocal[String(m.rowIndex)]);
+              return esAhorro ? acc + (Number(m.monto) || 0) : acc;
+            }, 0);
+
+        // Negativo en movimientos (salió plata a ahorro) => suma al ahorro efectivo del mes
+        var ahorradoEfectivoMes = -ahorroMesNeto;
+        var ideal20 = Math.round(0.20 * (ingresosBase + ingresosExtra));
+
+        document.getElementById('iaIngresos').textContent = clp(ingresosBase);
+        document.getElementById('iaIngresosExtra').textContent = clp(ingresosExtra);
+
+        var ahorroMesEl = document.getElementById('iaAhorroMes');
+        ahorroMesEl.textContent = clpConSigno(ahorradoEfectivoMes);
+        ahorroMesEl.style.color = ahorradoEfectivoMes >= 0 ? '#6EE7B7' : '#FCA5A5';
+
+        document.getElementById('iaAhorroIdeal').textContent = clp(ideal20);
+        document.getElementById('ahorroIdealBadge').textContent = 'Ideal 20%: ' + clp(ideal20);
+
+        var brecha = ahorradoEfectivoMes - ideal20;
+        var elBrecha = document.getElementById('iaBrechaTexto');
+        if (ideal20 === 0) {
+          elBrecha.textContent = 'Registra ingresos para calcular tu meta ideal del 20%.';
+        } else if (brecha >= 0) {
+          elBrecha.innerHTML = 'Cumpliste el 20% ideal (<strong class="ok">+' + clp(brecha) + '</strong>).';
+        } else {
+          elBrecha.innerHTML = 'Te faltan <strong class="over">' + clp(Math.abs(brecha)) + '</strong> para el 20% ideal.';
+        }
       }
 
       function renderSuscripcionesList(d) {
@@ -986,13 +1067,23 @@
         filtrados.forEach(function(m) {
           var item = document.createElement('div');
           item.className = 'mov-item';
-          var tipoClass = '', amtClass = '', signo = '-';
-          if (m.tipo === 'Ingreso') { tipoClass = 'tipo-inc'; amtClass = 'inc'; signo = '+'; }
-          else if (m.tipo === 'Ahorro') { tipoClass = 'tipo-ahorro'; amtClass = 'ahorro'; signo = '🏦 '; }
-          else if (m.tipo === 'Por rendir') { tipoClass = 'tipo-rend'; amtClass = 'rend'; signo = '⇄ '; }
-          else if (m.tipo === 'Reembolso') { tipoClass = 'tipo-reemb'; amtClass = 'reemb'; signo = '↩ '; }
-          else if (m.tipo === 'Transferencia') { tipoClass = 'tipo-transf'; amtClass = 'transf'; signo = '↔ '; }
-          else if (m.tipo === 'No es Gasto') { tipoClass = 'tipo-transf'; amtClass = 'transf'; signo = '⊘ '; }
+          var tipoClass = '', amtClass = '', montoText = '-' + clp(m.monto);
+
+          if (m.tipo === 'Ingreso') {
+            tipoClass = 'tipo-inc'; amtClass = 'inc'; montoText = '+' + clp(m.monto);
+          } else if (m.tipo === 'Ahorro') {
+            tipoClass = 'tipo-ahorro';
+            amtClass = Number(m.monto) < 0 ? 'ahorro-neg' : 'ahorro';
+            montoText = clpConSigno(m.monto);
+          } else if (m.tipo === 'Por rendir') {
+            tipoClass = 'tipo-rend'; amtClass = 'rend'; montoText = '⇄ ' + clp(m.monto);
+          } else if (m.tipo === 'Reembolso') {
+            tipoClass = 'tipo-reemb'; amtClass = 'reemb'; montoText = '↩ ' + clp(m.monto);
+          } else if (m.tipo === 'Transferencia') {
+            tipoClass = 'tipo-transf'; amtClass = 'transf'; montoText = '↔ ' + clpConSigno(m.monto).replace(/^\+/, '');
+          } else if (m.tipo === 'No es Gasto') {
+            tipoClass = 'tipo-transf'; amtClass = 'transf'; montoText = '⊘ ' + clp(m.monto);
+          }
 
           item.innerHTML =
             '<div class="mov-left">' +
@@ -1003,7 +1094,7 @@
                 '<select class="mov-select tipo-sel ' + tipoClass + '"></select>' +
               '</div>' +
             '</div>' +
-            '<span class="mov-amt ' + amtClass + '">' + signo + clp(m.monto) + '</span>';
+            '<span class="mov-amt ' + amtClass + '">' + montoText + '</span>';
 
           item.querySelector('.mov-com').textContent = getCatInfo(m.categoria).e + ' ' + m.comercio;
           item.querySelector('.mov-meta').textContent = m.fecha + ' · ' + m.medioPago;
