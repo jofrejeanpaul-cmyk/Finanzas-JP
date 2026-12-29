@@ -2,31 +2,772 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <meta name="theme-color" content="#F4F6FA">
-  <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <link rel="manifest" href="manifest.json">
-  <link rel="icon" type="image/png" href="icon.png">
-  <link rel="apple-touch-icon" href="icon.png">
-  <title>Finanzas JP</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hola, Jean Paul</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    html, body {
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      background: #F4F6FA;
+    :root {
+      --bg: #F4F6FA;
+      --card: #FFFFFF;
+      --text: #111827;
+      --muted: #6B7280;
+      --primary: #2563EB;
+      --primary-soft: #DBEAFE;
+      --danger: #EF4444;
+      --danger-soft: #FEE2E2;
+      --orange: #F59E0B;
+      --orange-soft: #FEF3C7;
+      --border: #E5E7EB;
+      --divider: #F3F4F6;
+      --bar-bg: #F3F4F6;
+      --shadow: 0 4px 16px rgba(15,23,42,0.04);
+      --chart-grid: #F3F4F6;
+      --chart-tick: #6B7280;
     }
-    iframe {
+
+    body.dark {
+      --bg: #0F172A;
+      --card: #1E293B;
+      --text: #F8FAFC;
+      --muted: #94A3B8;
+      --primary: #3B82F6;
+      --primary-soft: rgba(59, 130, 246, 0.2);
+      --danger: #F87171;
+      --danger-soft: rgba(248, 113, 113, 0.18);
+      --orange: #FBBF24;
+      --orange-soft: rgba(251, 191, 36, 0.18);
+      --border: #334155;
+      --divider: #334155;
+      --bar-bg: #0F172A;
+      --shadow: 0 4px 20px rgba(0,0,0,0.35);
+      --chart-grid: #334155;
+      --chart-tick: #94A3B8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', -apple-system, sans-serif; }
+    html { width: 100%; min-height: 100%; background: #0F172A; }
+    body {
       width: 100%;
-      height: 100%;
+      min-height: 100vh;
+      margin: 0;
+      padding: 16px 14px 40px;
+      max-width: 100%;
+      font-size: 16px;
+      background: var(--bg);
+      color: var(--text);
+      -webkit-text-size-adjust: 100%;
+      transition: background 0.25s ease, color 0.25s ease;
+    }
+    @media (min-width: 768px) {
+      body { max-width: 520px; margin: 0 auto; }
+    }
+
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .brand { font-size: 20px; font-weight: 800; letter-spacing: -0.5px; }
+    .header-actions { display: flex; align-items: center; gap: 8px; }
+    .icon-btn {
+      background: var(--card); border: 1px solid var(--border); border-radius: 999px;
+      width: 34px; height: 34px; display: flex; align-items: center; justify-content: center;
+      font-size: 15px; cursor: pointer; color: var(--text); box-shadow: var(--shadow);
+    }
+    .refresh-btn {
+      background: var(--card); border: 1px solid var(--border); border-radius: 999px;
+      padding: 6px 12px; font-size: 13px; font-weight: 600; color: var(--primary);
+      cursor: pointer; box-shadow: var(--shadow);
+    }
+    .refresh-btn:disabled { opacity: 0.6; cursor: wait; }
+
+    .tabs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 14px; }
+    .tab { padding: 8px 16px; border-radius: 999px; font-size: 13px; font-weight: 600; background: transparent; color: var(--muted); border: none; cursor: pointer; white-space: nowrap; }
+    .tab.active { background: var(--primary); color: #fff; box-shadow: 0 4px 12px rgba(37,99,235,0.3); }
+
+    .month-bar {
+      background: var(--card);
+      border-radius: 18px;
+      padding: 14px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+    }
+    .month-nav-btn {
+      background: transparent;
       border: none;
-      display: block;
+      color: var(--primary);
+      font-size: 22px;
+      font-weight: 500;
+      width: 40px;
+      height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 999px;
+      cursor: pointer;
     }
+    .month-nav-btn:hover:not(:disabled) { background: var(--primary-soft); }
+    .month-nav-btn:disabled { opacity: 0.25; cursor: default; }
+    .month-center { text-align: center; flex: 1; }
+    .month-title { font-size: 18px; font-weight: 700; color: var(--text); line-height: 1.2; }
+    .month-range { font-size: 13px; color: var(--muted); margin-top: 3px; font-weight: 500; }
+
+    .hero-section-title {
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--text);
+      letter-spacing: -0.3px;
+      margin: 4px 2px 10px;
+    }
+    .bank-card {
+      position: relative;
+      overflow: hidden;
+      border-radius: 22px;
+      padding: 20px 18px 22px;
+      margin-bottom: 14px;
+      color: #FFFFFF;
+      background: linear-gradient(135deg, #091A42 0%, #102B6B 48%, #1C4498 100%);
+      box-shadow: 0 12px 28px rgba(9, 26, 66, 0.28);
+    }
+    .bank-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 22px;
+    }
+    .bank-card-meta { display: flex; align-items: center; gap: 10px; }
+    .emv-chip {
+      width: 34px; height: 24px; border-radius: 5px;
+      background: linear-gradient(135deg, #EFE1B8 0%, #D4BC82 55%, #C1A463 100%);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .bank-card-month {
+      font-size: 10px; font-weight: 700; letter-spacing: 1.6px;
+      text-transform: uppercase; color: rgba(255,255,255,0.88);
+    }
+    .bank-card-right { display: flex; align-items: center; gap: 8px; }
+    .eye-btn {
+      background: rgba(255,255,255,0.14);
+      border: 1px solid rgba(255,255,255,0.26);
+      color: #FFFFFF;
+      border-radius: 999px;
+      width: 30px; height: 30px;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; font-size: 14px;
+    }
+    .bank-logo-badge {
+      background: #FFFFFF; border-radius: 10px; padding: 4px 10px;
+      display: flex; align-items: center; justify-content: center;
+      color: #0B2559; font-family: Georgia, serif; font-size: 18px; font-weight: 900;
+    }
+    .bank-card-cols {
+      display: grid; grid-template-columns: 1fr 1.15fr 1fr;
+      align-items: stretch;
+    }
+    .bank-col { display: flex; flex-direction: column; min-width: 0; }
+    .bank-col:not(:first-child) { border-left: 1px solid rgba(255,255,255,0.2); padding-left: 12px; }
+    .bank-col:not(:last-child) { padding-right: 10px; }
+    .bank-col-label { font-size: 11px; color: rgba(255,255,255,0.78); margin-bottom: 5px; white-space: nowrap; }
+    .bank-col-val { font-size: 17px; font-weight: 800; color: #FFFFFF; line-height: 1.15; white-space: nowrap; }
+    .bank-col-val.ahorrado { color: #6EE7B7; }
+    .bank-col-val.ahorrado-neg { color: #FCA5A5; }
+    .bank-col-val.masked { letter-spacing: 1px; opacity: 0.9; }
+    .bank-col-sub { font-size: 9px; color: rgba(255,255,255,0.72); margin-top: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .bank-prog-row { display: flex; align-items: center; gap: 6px; margin-top: 9px; }
+    .bank-prog-track { flex: 1; height: 5px; border-radius: 999px; background: rgba(255,255,255,0.18); overflow: hidden; }
+    .bank-prog-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #F59E0B 0%, #FDE68A 100%); }
+    .bank-prog-fill.over { background: linear-gradient(90deg, #EF4444 0%, #FCA5A5 100%); }
+    .bank-prog-pct { font-size: 9px; font-weight: 700; color: rgba(255,255,255,0.9); white-space: nowrap; }
+
+    .card { background: var(--card); border-radius: 20px; padding: 18px; margin-bottom: 14px; box-shadow: var(--shadow); border: 1px solid var(--border); position: relative; }
+    .card-title { font-size: 15px; font-weight: 700; color: var(--text); margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .big-num { font-size: 28px; font-weight: 800; letter-spacing: -0.8px; }
+    .big-sub { font-size: 13px; color: var(--muted); font-weight: 500; margin-left: 6px; }
+    .status-text { font-size: 13px; color: var(--muted); margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--divider); }
+    .status-text strong.over { color: var(--orange); }
+    .status-text strong.ok { color: #10B981; }
+
+    .rend-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
+    .rend-box { background: var(--bar-bg); border-radius: 12px; padding: 10px 12px; border: 1px solid var(--border); }
+    .rend-lbl { font-size: 11px; color: var(--muted); font-weight: 600; }
+    .rend-val { font-size: 15px; font-weight: 800; margin-top: 3px; }
+
+    .ppto-item { padding: 8px 0; border-bottom: 1px solid var(--divider); }
+    .ppto-item:last-child { border-bottom: none; padding-bottom: 0; }
+    .ppto-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .ppto-left { display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1; }
+    .emoji-btn {
+      width: 30px; height: 30px; border-radius: 9px;
+      border: 1px solid var(--border); background: var(--bar-bg);
+      font-size: 15px; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .ppto-name-input {
+      font-size: 13px; font-weight: 600; color: var(--text); background: transparent;
+      border: 1px solid transparent; border-radius: 6px; padding: 2px 4px; width: 100%; min-width: 60px; outline: none;
+    }
+    .ppto-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .ppto-spent { font-size: 12px; font-weight: 700; color: var(--muted); white-space: nowrap; }
+    .ppto-spent.warn { color: var(--orange); }
+    .ppto-spent.over { color: var(--danger); }
+    .ppto-edit-wrap {
+      display: flex; align-items: center; background: var(--bar-bg); border: 1px solid var(--border);
+      border-radius: 8px; padding: 3px 6px; gap: 2px;
+    }
+    .ppto-prefix { font-size: 11px; font-weight: 700; color: var(--muted); }
+    .ppto-input {
+      width: 64px; background: transparent; border: none; color: var(--text);
+      font-size: 12px; font-weight: 700; text-align: right; outline: none;
+    }
+    .ppto-del-btn {
+      background: transparent; border: none; color: var(--muted); font-size: 15px;
+      cursor: pointer; padding: 2px 3px; border-radius: 6px;
+    }
+    .ppto-bar-row { display: flex; align-items: center; gap: 8px; margin-top: 5px; }
+    .ppto-bar-track { flex: 1; height: 5px; background: var(--bar-bg); border-radius: 999px; overflow: hidden; }
+    .ppto-bar-fill { height: 100%; border-radius: 999px; }
+    .ppto-bar-pct { font-size: 11px; font-weight: 700; color: var(--muted); min-width: 34px; text-align: right; }
+
+    .emoji-popover {
+      position: fixed; z-index: 950; width: 268px;
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      padding: 10px; box-shadow: 0 14px 36px rgba(0,0,0,0.35);
+    }
+    .emoji-popover-title {
+      font-size: 11px; font-weight: 700; color: var(--muted);
+      margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center;
+    }
+    .emoji-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin-bottom: 8px; }
+    .emoji-opt { height: 34px; border-radius: 8px; border: none; background: transparent; font-size: 18px; cursor: pointer; }
+    .emoji-custom-row { display: flex; gap: 6px; }
+    .emoji-custom-input {
+      flex: 1; background: var(--bar-bg); border: 1px solid var(--border);
+      border-radius: 8px; padding: 6px 8px; font-size: 14px; color: var(--text); outline: none;
+    }
+    .emoji-save-btn {
+      background: var(--primary); color: #fff; border: none; border-radius: 8px;
+      padding: 0 10px; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+
+    .cat-add-form { display: grid; grid-template-columns: 44px 1fr 84px auto; gap: 6px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--divider); }
+    .sub-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 0; border-bottom: 1px solid var(--divider); }
+    .sub-item:last-child { border-bottom: none; padding-bottom: 0; }
+    .sub-info { flex: 1; min-width: 0; }
+    .sub-name { font-size: 13px; font-weight: 700; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sub-meta { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .sub-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .sub-monto { font-size: 13px; font-weight: 800; color: var(--text); }
+    .sub-item.inactiva .sub-name, .sub-item.inactiva .sub-monto { opacity: 0.45; text-decoration: line-through; }
+    .sub-btn { background: var(--bar-bg); border: 1px solid var(--border); color: var(--muted); border-radius: 8px; width: 26px; height: 26px; font-size: 12px; cursor: pointer; }
+    .sub-btn.active-toggle { color: #10B981; border-color: rgba(16,185,129,0.4); }
+    .sub-btn.del { color: var(--danger); }
+    .sub-form { display: grid; grid-template-columns: 1fr 90px 56px auto; gap: 6px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--divider); }
+    .sub-input { background: var(--bar-bg); border: 1px solid var(--border); border-radius: 10px; padding: 7px 9px; font-size: 12px; color: var(--text); outline: none; width: 100%; }
+    .sub-add-btn { background: var(--primary); color: #fff; border: none; border-radius: 10px; padding: 0 12px; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+
+    .cobrar-item { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--divider); }
+    .avatar { width: 38px; height: 38px; border-radius: 50%; background: var(--primary-soft); color: var(--primary); font-weight: 800; display: flex; align-items: center; justify-content: center; margin-right: 12px; font-size: 15px; flex-shrink: 0; }
+    .cobrar-info { flex: 1; }
+    .cobrar-name { font-size: 14px; font-weight: 700; }
+    .cobrar-desc { font-size: 12px; color: var(--muted); }
+    .cobrar-monto { font-size: 15px; font-weight: 800; color: var(--orange); }
+
+    .filter-bar { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--divider); }
+    .filter-select { flex: 1; background: var(--bar-bg); color: var(--text); border: 1px solid var(--border); border-radius: 12px; padding: 8px 12px; font-size: 13px; font-weight: 600; outline: none; }
+    .filter-clear-btn { background: var(--primary-soft); color: var(--primary); border: none; border-radius: 12px; padding: 8px 12px; font-size: 12px; font-weight: 700; cursor: pointer; }
+
+    .mov-item { display: flex; justify-content: space-between; align-items: center; padding: 11px 0; border-bottom: 1px solid var(--divider); gap: 8px; }
+    .mov-left { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+    .mov-com { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .mov-meta { font-size: 11px; color: var(--muted); margin-top: 3px; }
+    .mov-controls { display: flex; align-items: center; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+    .mov-select { background: var(--bar-bg); color: var(--text); border: 1px solid var(--border); border-radius: 999px; padding: 4px 10px; font-size: 11px; font-weight: 600; outline: none; }
+    .mov-amt { font-size: 14px; font-weight: 700; white-space: nowrap; }
+    .mov-amt.inc { color: #10B981; }
+    .mov-amt.ahorro { color: #34D399; }
+    .mov-amt.rend { color: var(--orange); }
+    .mov-amt.reemb { color: #38BDF8; }
+    .mov-amt.transf { color: var(--muted); }
+
+    .excedido-grid { display: flex; gap: 14px; flex-wrap: wrap; }
+    .excedido-chip { text-align: center; max-width: 82px; }
+    .excedido-circle { width: 54px; height: 54px; border-radius: 50%; background: var(--danger-soft); border: 3px solid var(--danger); display: flex; align-items: center; justify-content: center; font-size: 22px; margin: 0 auto 4px; }
+    .excedido-amt { font-size: 12px; font-weight: 700; color: var(--danger); }
+    .excedido-lbl { font-size: 10px; font-weight: 600; color: var(--muted); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .toast {
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+      background: var(--primary); color: #fff; padding: 9px 16px; border-radius: 999px;
+      font-size: 12px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity 0.2s ease; z-index: 999;
+    }
+    .toast.show { opacity: 1; }
+    .hidden { display: none; }
+    .loading { text-align: center; padding: 60px 20px; color: var(--muted); font-weight: 600; }
   </style>
 </head>
 <body>
-  <iframe src="https://script.google.com/macros/s/AKfycbzztnPhcMiQm7dGmFnFBzGFMb29qFUK6QBoCEYXKNqqGVh5RjW483gqVVR52aQB1Bk/exec" allow="fullscreen"></iframe>
+  <div class="header">
+    <div class="brand">Hola, Jean Paul</div>
+    <div class="header-actions">
+      <button type="button" class="icon-btn" id="themeBtn" title="Cambiar tema">☀️</button>
+      <button type="button" class="refresh-btn" id="refreshBtn">↻ Actualizar</button>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button type="button" class="tab active" data-tab="resumen">Resumen</button>
+    <button type="button" class="tab" data-tab="categorias">Categorías</button>
+    <button type="button" class="tab" data-tab="movimientos">Movimientos</button>
+  </div>
+
+  <div class="month-bar">
+    <button type="button" class="month-nav-btn" id="prevMonthBtn" aria-label="Mes anterior">‹</button>
+    <div class="month-center">
+      <div class="month-title" id="monthTitle">Cargando...</div>
+      <div class="month-range" id="monthRange"></div>
+    </div>
+    <button type="button" class="month-nav-btn" id="nextMonthBtn" aria-label="Mes siguiente">›</button>
+  </div>
+
+  <div id="loader" class="loading">Cargando tus datos en vivo...</div>
+
+  <div id="app" class="hidden">
+    <div id="tab-resumen">
+      <div class="hero-section-title">Resumen Financiero</div>
+      <div class="bank-card">
+        <div class="bank-card-top">
+          <div class="bank-card-meta">
+            <div class="emv-chip" aria-hidden="true"></div>
+            <span class="bank-card-month" id="heroMonthLabel">DICIEMBRE / CLP</span>
+          </div>
+          <div class="bank-card-right">
+            <button type="button" class="eye-btn" id="togglePrivacyBtn" title="Cubrir o mostrar ingresos y ahorros">👁️</button>
+            <div class="bank-logo-badge">B</div>
+          </div>
+        </div>
+        <div class="bank-card-cols">
+          <div class="bank-col">
+            <div class="bank-col-label">Ingresos</div>
+            <div class="bank-col-val" id="kpiIngresos">$0</div>
+          </div>
+          <div class="bank-col">
+            <div class="bank-col-label">Gastos</div>
+            <div class="bank-col-val" id="kpiGastosCard">$0</div>
+            <div class="bank-prog-row">
+              <div class="bank-prog-track"><div class="bank-prog-fill" id="heroGastoBar"></div></div>
+              <span class="bank-prog-pct" id="heroGastoPct">0%</span>
+            </div>
+          </div>
+          <div class="bank-col">
+            <div class="bank-col-label">Ahorrado</div>
+            <div class="bank-col-val ahorrado" id="kpiDisponible">$10.253</div>
+            <div class="bank-col-sub" id="kpiAhorroSub">Base $10.253 + Ahorro</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>Gastos vs Presupuesto</span></div>
+        <div><span class="big-num" id="gastoTotalBig">$0</span><span class="big-sub">Gastado</span></div>
+        <div style="height:185px; margin-top:12px;"><canvas id="curvaChart"></canvas></div>
+        <div class="status-text" id="statusPresupuesto"></div>
+      </div>
+
+      <div class="card hidden" id="cardExcedidos">
+        <div class="card-title"><span>Presupuestos excedidos</span></div>
+        <div class="excedido-grid" id="excedidosList"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>Por cobrar</span>
+          <span id="totalCobrarMeta" style="font-size:12px; color:var(--muted); font-weight:500;"></span>
+        </div>
+        <div id="porCobrarList"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>Rendiciones Pega</span></div>
+        <div><span class="big-num" id="rendPendienteHist" style="color:var(--orange);">$0</span><span class="big-sub">Saldo histórico</span></div>
+        <div class="rend-grid">
+          <div class="rend-box"><div class="rend-lbl">Por rendir (mes)</div><div class="rend-val" id="rendPorRendirMes">$0</div></div>
+          <div class="rend-box"><div class="rend-lbl">Reembolsado (mes)</div><div class="rend-val" id="rendReembolsadoMes" style="color:#38BDF8;">$0</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="tab-categorias" class="hidden">
+      <div class="card">
+        <div class="card-title">
+          <span>Presupuesto y Gastos</span>
+          <span id="pptoTotalMeta" style="font-size:12px; color:var(--muted); font-weight:600;"></span>
+        </div>
+        <div id="categoriasList"></div>
+        <div class="cat-add-form">
+          <button type="button" class="emoji-btn" id="newCatEmojiBtn">📦</button>
+          <input id="newCatNameInput" class="sub-input" type="text" placeholder="Nueva categoría">
+          <input id="newCatMontoInput" class="sub-input" type="number" placeholder="$ Ppto" min="0">
+          <button type="button" class="sub-add-btn" id="addCatBtn">+ Add</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>Suscripciones del mes</span>
+          <span id="subTotalMeta" style="font-size:12px; color:var(--primary); font-weight:700;">$0 / mes</span>
+        </div>
+        <div id="suscripcionesList"></div>
+        <div class="sub-form">
+          <input id="subServicioInput" class="sub-input" type="text" placeholder="Ej: Spotify">
+          <input id="subMontoInput" class="sub-input" type="number" placeholder="$ Monto" min="0">
+          <input id="subDiaInput" class="sub-input" type="number" placeholder="Día" min="1" max="31">
+          <button type="button" class="sub-add-btn" id="addSubBtn">+ Add</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="tab-movimientos" class="hidden">
+      <div class="card">
+        <div class="card-title">
+          <span>Movimientos del mes</span>
+          <span id="movCount" style="font-size:12px; color:var(--muted); font-weight:500;"></span>
+        </div>
+        <div class="filter-bar">
+          <select id="filtroCategoria" class="filter-select">
+            <option value="">Todas las categorías</option>
+          </select>
+          <button type="button" id="btnLimpiarFiltro" class="filter-clear-btn hidden">Limpiar</button>
+        </div>
+        <div id="movimientosList"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="emojiPopover" class="emoji-popover hidden">
+    <div class="emoji-popover-title">
+      <span id="emojiPopoverLabel">Emoji</span>
+      <button type="button" id="emojiCloseBtn" style="background:none;border:none;color:var(--muted);cursor:pointer;">✕</button>
+    </div>
+    <div class="emoji-grid" id="emojiGrid"></div>
+    <div class="emoji-custom-row">
+      <input type="text" id="emojiCustomInput" class="emoji-custom-input" maxlength="4" placeholder="Pega emoji">
+      <button type="button" class="emoji-save-btn" id="emojiSaveBtn">OK</button>
+    </div>
+  </div>
+
+  <div id="toast" class="toast">Guardado en Google Sheets</div>
+
+  <script>
+    (function() {
+      var NOMBRES_MESES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+      var MESES_CORTOS = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+      var AHORRO_BASE_CLP = 10253;
+      var STORAGE_PRIVACY_KEY = 'finanzas_jp_hide_hero_secrets_v1';
+      var STORAGE_AHORRO_MOVS_KEY = 'finanzas_jp_ahorro_movs_v1';
+      var STORAGE_EMOJIS_KEY = 'finanzas_jp_cat_emojis_v1';
+      var PALETA_EMOJIS = ['🏠','🏢','🛒','🧼','🍔','🎉','🎾','👕','⛽','🚗','🅿️','🔁','📉','🏥','💳','📦','💡','💧','🔥','🚙','🧴','🎁','💰','🧾','🏃','✈️','🐶','☕','📚','🎮','🏋️','🍷'];
+      var LISTA_TIPOS = ['Gasto', 'Ingreso', 'Ahorro', 'Por rendir', 'Reembolso', 'Transferencia', 'No es Gasto'];
+
+      var ocultarIngresosYAhorro = false;
+      var chartInstance = null;
+      var lastData = null;
+      var filtroCategoriaActivo = '';
+      var categoriasActivas = [];
+      var mapaEmojis = cargarMapaEmojis();
+      var nuevoCatEmoji = '📦';
+      var popoverCatTarget = null;
+
+      function clp(n) { return '$' + Math.round(Number(n) || 0).toLocaleString('es-CL'); }
+      function clpConSigno(n) {
+        var val = Math.round(Number(n) || 0);
+        if (val > 0) return '+' + clp(val);
+        if (val < 0) return '-' + clp(Math.abs(val));
+        return clp(0);
+      }
+      function esFilaTotal(nombre) {
+        var n = String(nombre || '').trim().toLowerCase();
+        return !n || n === 'total' || n === 'totales';
+      }
+      function normalizarKeyCat(cat) {
+        var map = { á:'a',é:'e',í:'i',ó:'o',ú:'u',Á:'a',É:'e',Í:'i',Ó:'o',Ú:'u',ñ:'n',Ñ:'n',ü:'u',Ü:'u' };
+        return String(cat || '').replace(/[áéíóúÁÉÍÓÚñÑüÜ]/g, function(c) { return map[c] || c; }).trim().toLowerCase();
+      }
+      function cargarMapaEmojis() {
+        try { return JSON.parse(localStorage.getItem(STORAGE_EMOJIS_KEY) || '{}'); } catch (e) { return {}; }
+      }
+      function guardarMapaEmojis(m) {
+        try { localStorage.setItem(STORAGE_EMOJIS_KEY, JSON.stringify(m)); } catch (e) {}
+      }
+      function getCatInfo(cat) {
+        var k = normalizarKeyCat(cat);
+        return { e: (cat ? (mapaEmojis[k] || '📦') : '⚪'), c: '#3B82F6' };
+      }
+      function showToast(msg) {
+        var t = document.getElementById('toast');
+        t.textContent = msg;
+        t.classList.add('show');
+        setTimeout(function() { t.classList.remove('show'); }, 2200);
+      }
+      function hasGasRunner() {
+        return typeof google !== 'undefined' && google.script && google.script.run;
+      }
+
+      function initTheme() {
+        var saved = localStorage.getItem('finanzas_jp_theme');
+        var isDark = saved ? saved === 'dark' : true;
+        document.body.classList.toggle('dark', isDark);
+        document.getElementById('themeBtn').textContent = isDark ? '☀️' : '🌙';
+      }
+      function toggleTheme() {
+        var isDark = document.body.classList.toggle('dark');
+        localStorage.setItem('finanzas_jp_theme', isDark ? 'dark' : 'light');
+        document.getElementById('themeBtn').textContent = isDark ? '☀️' : '🌙';
+        if (lastData) renderChart(lastData);
+      }
+      function initPrivacidad() {
+        try { ocultarIngresosYAhorro = localStorage.getItem(STORAGE_PRIVACY_KEY) === '1'; } catch (e) {}
+        document.getElementById('togglePrivacyBtn').textContent = ocultarIngresosYAhorro ? '🙈' : '👁️';
+      }
+      function togglePrivacidadResumen() {
+        ocultarIngresosYAhorro = !ocultarIngresosYAhorro;
+        try { localStorage.setItem(STORAGE_PRIVACY_KEY, ocultarIngresosYAhorro ? '1' : '0'); } catch (e) {}
+        initPrivacidad();
+        if (lastData) renderHeroValores(lastData);
+      }
+      function calcularTotalAhorrado(d) {
+        if (d && typeof d.totalAhorrado === 'number') return d.totalAhorrado;
+        var movs = (d && d.movimientos) || [];
+        var mapaLocal = {};
+        try { mapaLocal = JSON.parse(localStorage.getItem(STORAGE_AHORRO_MOVS_KEY) || '{}'); } catch (e) {}
+        var suma = movs.reduce(function(acc, m) {
+          var esAhorro = m.tipo === 'Ahorro' || Boolean(mapaLocal[String(m.rowIndex)]);
+          return esAhorro ? acc + (Number(m.monto) || 0) : acc;
+        }, 0);
+        return AHORRO_BASE_CLP + suma;
+      }
+      function renderHeroValores(d) {
+        var ingEl = document.getElementById('kpiIngresos');
+        var dispEl = document.getElementById('kpiDisponible');
+        var total = calcularTotalAhorrado(d);
+        if (ocultarIngresosYAhorro) {
+          ingEl.textContent = '••••••'; ingEl.classList.add('masked');
+          dispEl.textContent = '••••••'; dispEl.classList.add('masked');
+        } else {
+          ingEl.textContent = clp(d.totalIngresos); ingEl.classList.remove('masked');
+          dispEl.textContent = clp(total); dispEl.classList.remove('masked');
+        }
+        dispEl.classList.toggle('ahorrado', total >= 0);
+        dispEl.classList.toggle('ahorrado-neg', total < 0);
+      }
+
+      function abrirPopoverEmoji(cat, btnEl) {
+        popoverCatTarget = cat;
+        var pop = document.getElementById('emojiPopover');
+        var grid = document.getElementById('emojiGrid');
+        document.getElementById('emojiPopoverLabel').textContent = cat === '__NEW__' ? 'Emoji nueva categoría' : 'Emoji: ' + cat;
+        document.getElementById('emojiCustomInput').value = cat === '__NEW__' ? nuevoCatEmoji : getCatInfo(cat).e;
+        grid.innerHTML = '';
+        PALETA_EMOJIS.forEach(function(em) {
+          var b = document.createElement('button');
+          b.type = 'button'; b.className = 'emoji-opt'; b.textContent = em;
+          b.addEventListener('click', function() { seleccionarEmojiPopover(em); });
+          grid.appendChild(b);
+        });
+        var r = btnEl.getBoundingClientRect();
+        pop.style.top = Math.max(12, Math.min(window.innerHeight - 230, r.bottom + 6)) + 'px';
+        pop.style.left = Math.max(12, Math.min(window.innerWidth - 282, r.left)) + 'px';
+        pop.classList.remove('hidden');
+      }
+      function cerrarPopoverEmoji() {
+        popoverCatTarget = null;
+        document.getElementById('emojiPopover').classList.add('hidden');
+      }
+      function seleccionarEmojiPopover(em) {
+        if (!popoverCatTarget) return;
+        if (popoverCatTarget === '__NEW__') {
+          nuevoCatEmoji = em;
+          document.getElementById('newCatEmojiBtn').textContent = em;
+        } else {
+          mapaEmojis[normalizarKeyCat(popoverCatTarget)] = em;
+          guardarMapaEmojis(mapaEmojis);
+          if (lastData) render(lastData);
+        }
+        cerrarPopoverEmoji();
+      }
+
+      function cambiarTab(tab, btn) {
+        document.querySelectorAll('.tab').forEach(function(b) { b.classList.remove('active'); });
+        btn.classList.add('active');
+        ['resumen','categorias','movimientos'].forEach(function(id) {
+          document.getElementById('tab-' + id).classList.toggle('hidden', id !== tab);
+        });
+      }
+
+      function cargarDatos(mes) {
+        document.getElementById('loader').classList.remove('hidden');
+        document.getElementById('app').classList.add('hidden');
+        if (!hasGasRunner()) {
+          document.getElementById('loader').textContent = 'Conecta el backend de Google Apps Script para cargar datos en vivo.';
+          return;
+        }
+        google.script.run.withSuccessHandler(render).getDashboardData(mes || null);
+      }
+
+      function sincronizarGmail() {
+        if (!hasGasRunner()) { showToast('Sin conexión a Apps Script'); return; }
+        var btn = document.getElementById('refreshBtn');
+        btn.disabled = true; btn.textContent = 'Buscando...';
+        google.script.run
+          .withSuccessHandler(function(d) { btn.disabled = false; btn.textContent = '↻ Actualizar'; render(d); showToast('Sincronizado'); })
+          .withFailureHandler(function() { btn.disabled = false; btn.textContent = '↻ Actualizar'; showToast('Error al sincronizar'); })
+          .sincronizarYLeerDashboard(lastData ? lastData.mesActivo : null);
+      }
+
+      function renderChart(d) {
+        if (typeof Chart === 'undefined' || !d || !Array.isArray(d.curva)) return;
+        if (chartInstance) chartInstance.destroy();
+        var ctx = document.getElementById('curvaChart').getContext('2d');
+        var isDark = document.body.classList.contains('dark');
+        var datasets = [{
+          label: 'Gasto Acumulado',
+          data: d.curva.map(function(p) { return p.acumulado; }),
+          borderColor: isDark ? '#60A5FA' : '#2563EB',
+          backgroundColor: isDark ? 'rgba(96,165,250,0.16)' : 'rgba(37,99,235,0.12)',
+          fill: true, tension: 0.3, borderWidth: 2.5, pointRadius: 0
+        }];
+        if (d.presupuestoTotal > 0) {
+          datasets.push({
+            label: 'Presupuesto',
+            data: d.curva.map(function(p) { return p.presupuesto; }),
+            borderColor: '#F59E0B', borderDash: [6,6], borderWidth: 2, fill: false, pointRadius: 0
+          });
+        }
+        chartInstance = new Chart(ctx, {
+          type: 'line',
+          data: { labels: d.curva.map(function(p) { return p.dia; }), datasets: datasets },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+        });
+      }
+
+      function render(d) {
+        if (!d) return;
+        lastData = d;
+        categoriasActivas = (d.listaCategorias || (d.categorias || []).map(function(c) { return c.cat; })).filter(function(c) { return !esFilaTotal(c); });
+        document.getElementById('loader').classList.add('hidden');
+        document.getElementById('app').classList.remove('hidden');
+
+        var parts = String(d.mesActivo || '2026-12').split('-').map(Number);
+        var nombre = NOMBRES_MESES[(parts[1] || 12) - 1] || d.mesActivo;
+        var abrev = MESES_CORTOS[(parts[1] || 12) - 1] || '';
+        var ultimoDia = new Date(parts[0] || 2026, parts[1] || 12, 0).getDate() || 31;
+        document.getElementById('monthTitle').textContent = nombre;
+        document.getElementById('monthRange').textContent = '1 ' + abrev + ' – ' + ultimoDia + ' ' + abrev;
+        document.getElementById('heroMonthLabel').textContent = nombre.toUpperCase() + ' / CLP';
+
+        var meses = d.mesesDisponibles || [];
+        var idx = meses.indexOf(d.mesActivo);
+        document.getElementById('prevMonthBtn').disabled = idx <= 0;
+        document.getElementById('nextMonthBtn').disabled = idx < 0 || idx >= meses.length - 1;
+
+        document.getElementById('kpiGastosCard').textContent = clp(d.totalGastos);
+        renderHeroValores(d);
+
+        var pct = d.presupuestoTotal > 0 ? Math.round((d.totalGastos / d.presupuestoTotal) * 100) : 0;
+        var bar = document.getElementById('heroGastoBar');
+        bar.style.width = Math.min(100, Math.max(d.totalGastos > 0 ? 4 : 0, pct)) + '%';
+        bar.classList.toggle('over', pct > 100);
+        document.getElementById('heroGastoPct').textContent = d.presupuestoTotal > 0 ? '≈' + pct + '%' : '—';
+        document.getElementById('gastoTotalBig').textContent = clp(d.totalGastos);
+
+        var rend = d.rendiciones || { porRendirMes: 0, reembolsadoMes: 0, pendienteHist: 0 };
+        document.getElementById('rendPendienteHist').textContent = clpConSigno(-(Number(rend.pendienteHist) || 0));
+        document.getElementById('rendPorRendirMes').textContent = clp(rend.porRendirMes);
+        document.getElementById('rendReembolsadoMes').textContent = clp(rend.reembolsadoMes);
+
+        var diff = (d.totalGastos || 0) - (d.presupuestoTotal || 0);
+        var st = document.getElementById('statusPresupuesto');
+        if (!d.presupuestoTotal) st.textContent = 'Define presupuestos en Categorías.';
+        else if (diff > 0) st.innerHTML = 'Te pasaste <strong class="over">' + clp(diff) + '</strong> de tu presupuesto';
+        else st.innerHTML = 'Te quedan <strong class="ok">' + clp(Math.abs(diff)) + '</strong> de tu presupuesto';
+
+        renderChart(d);
+        renderCategoriasList(d);
+        renderSuscripcionesList(d);
+        renderMovimientosList(d.movimientos || []);
+      }
+
+      function renderCategoriasList(d) {
+        var cats = (d.categorias || []).filter(function(c) { return !esFilaTotal(c.cat); });
+        var container = document.getElementById('categoriasList');
+        container.innerHTML = '';
+        cats.forEach(function(c) {
+          var info = getCatInfo(c.cat);
+          var pct = c.presupuesto > 0 ? Math.round((c.monto / c.presupuesto) * 100) : 0;
+          var item = document.createElement('div');
+          item.className = 'ppto-item';
+          item.innerHTML =
+            '<div class="ppto-top">' +
+              '<div class="ppto-left"><button type="button" class="emoji-btn">' + info.e + '</button><input type="text" class="ppto-name-input"></div>' +
+              '<div class="ppto-right"><span class="ppto-spent">' + clp(c.monto) + '</span><div class="ppto-edit-wrap"><span class="ppto-prefix">$</span><input type="number" class="ppto-input" min="0"></div><button type="button" class="ppto-del-btn">×</button></div>' +
+            '</div>' +
+            '<div class="ppto-bar-row"><div class="ppto-bar-track"><div class="ppto-bar-fill"></div></div><span class="ppto-bar-pct">' + (c.presupuesto > 0 ? pct + '%' : '—') + '</span></div>';
+          var nameInput = item.querySelector('.ppto-name-input');
+          var pptoInput = item.querySelector('.ppto-input');
+          nameInput.value = c.cat;
+          pptoInput.value = c.presupuesto || '';
+          item.querySelector('.ppto-bar-fill').style.width = Math.min(100, pct) + '%';
+          item.querySelector('.ppto-bar-fill').style.background = pct > 100 ? '#EF4444' : '#3B82F6';
+          item.querySelector('.emoji-btn').addEventListener('click', function() { abrirPopoverEmoji(c.cat, this); });
+          container.appendChild(item);
+        });
+      }
+
+      function renderSuscripcionesList(d) {
+        var subs = d.suscripciones || [];
+        document.getElementById('subTotalMeta').textContent = clp(d.totalSuscripciones || 0) + ' / mes';
+        var container = document.getElementById('suscripcionesList');
+        container.innerHTML = subs.length ? '' : '<div style="font-size:13px;color:var(--muted);">Sin suscripciones.</div>';
+        subs.forEach(function(s) {
+          var item = document.createElement('div');
+          item.className = 'sub-item ' + (s.activa ? '' : 'inactiva');
+          item.innerHTML = '<div class="sub-info"><div class="sub-name"></div><div class="sub-meta">Día ' + s.dia + '</div></div><div class="sub-right"><span class="sub-monto">' + clp(s.monto) + '</span></div>';
+          item.querySelector('.sub-name').textContent = s.servicio;
+          container.appendChild(item);
+        });
+      }
+
+      function renderMovimientosList(movs) {
+        document.getElementById('movCount').textContent = movs.length + ' mov.';
+        var container = document.getElementById('movimientosList');
+        container.innerHTML = movs.length ? '' : '<div style="font-size:13px;color:var(--muted);">Sin movimientos.</div>';
+        movs.forEach(function(m) {
+          var item = document.createElement('div');
+          item.className = 'mov-item';
+          item.innerHTML = '<div class="mov-left"><span class="mov-com"></span><span class="mov-meta"></span></div><span class="mov-amt">' + clp(m.monto) + '</span>';
+          item.querySelector('.mov-com').textContent = getCatInfo(m.categoria).e + ' ' + m.comercio;
+          item.querySelector('.mov-meta').textContent = m.fecha + ' · ' + m.medioPago;
+          container.appendChild(item);
+        });
+      }
+
+      document.addEventListener('DOMContentLoaded', function() {
+        initTheme();
+        initPrivacidad();
+        document.getElementById('themeBtn').addEventListener('click', toggleTheme);
+        document.getElementById('refreshBtn').addEventListener('click', sincronizarGmail);
+        document.getElementById('togglePrivacyBtn').addEventListener('click', togglePrivacidadResumen);
+        document.getElementById('newCatEmojiBtn').addEventListener('click', function() { abrirPopoverEmoji('__NEW__', this); });
+        document.getElementById('emojiCloseBtn').addEventListener('click', cerrarPopoverEmoji);
+        document.getElementById('emojiSaveBtn').addEventListener('click', function() {
+          var val = document.getElementById('emojiCustomInput').value.trim();
+          if (val) seleccionarEmojiPopover(val);
+        });
+        document.querySelectorAll('.tab').forEach(function(btn) {
+          btn.addEventListener('click', function() { cambiarTab(btn.getAttribute('data-tab'), btn); });
+        });
+        cargarDatos();
+      });
+    })();
+  </script>
 </body>
 </html>
